@@ -85,7 +85,6 @@ export function ShipmentPhotos({ movementId }: { movementId: number }) {
         ref={fileRef}
         type="file"
         accept="image/*"
-        capture="environment"
         hidden
         onChange={(e) => {
           const file = e.target.files?.[0]
