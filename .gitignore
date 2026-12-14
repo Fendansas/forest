@@ -1,0 +1,43 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Обучение модели: датасеты, веса и прогоны не храним в репозитории
+ml/dataset*/
+ml/heatmap-runs/
+ml/models/
+ml/runs/
+runs/
+__pycache__/
+*.pt
+*.pth
+yolov8n.pt
+.venv/
+
+# Собранные архивы приложения
+lesnoy-sklad-dist.zip
+
+# Секреты
+.env
+.env.*
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
