@@ -661,6 +661,9 @@ export default function Settings() {
               </>
             ) : null}
           </div>
+          <Button variant="secondary" block onClick={() => navigate('/storage')}>
+            Память и старые фото
+          </Button>
         </Card>
       </section>
 

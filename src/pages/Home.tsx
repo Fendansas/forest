@@ -205,7 +205,7 @@ export default function Home() {
       tone: 'warn',
       title: 'Память почти заполнена',
       detail: `Занято ${formatBytes(storage.usage)} из ${formatBytes(storage.quota)}`,
-      to: '/settings',
+      to: '/storage',
     })
   }
 

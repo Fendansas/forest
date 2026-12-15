@@ -17,6 +17,7 @@ import Inventory from './pages/Inventory'
 import Operations from './pages/Operations'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
+import StoragePage from './pages/Storage'
 import WarehouseInventory from './pages/WarehouseInventory'
 import InventorySessionPage from './pages/InventorySessionPage'
 import Lesoseki from './pages/Lesoseki'
@@ -156,6 +157,7 @@ export default function App() {
           <Route path="/act/movement/:id" element={<MovementActPage />} />
           <Route path="/act/stock" element={<StockActPage />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/storage" element={<StoragePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
