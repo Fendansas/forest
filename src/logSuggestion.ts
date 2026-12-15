@@ -3,7 +3,7 @@ import type { LogCountMarker } from './types'
 const MAX_SIDE = 1024
 const MIN_SIDE = 448
 const CONF = 0.55
-const MIN_AREA = 15
+const MIN_AREA = 8
 const TIMEOUT_MS = 180_000
 
 type WorkerMessage =
