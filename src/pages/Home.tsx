@@ -1,14 +1,26 @@
 import { EMPTY } from '../constants'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { exportBackup } from '../backup'
 import { db, getSetting } from '../db'
+import { getStorageInfo, type StorageInfo } from '../storage'
 import { stockOf } from '../stock'
 import { addDays, isOverdue, isToday } from '../tasks'
-import type { Movement, StockInfo } from '../types'
+import { getFieldMode } from '../theme'
+import type { InventorySession, Movement, StockInfo } from '../types'
 import StackCard from '../components/StackCard'
-import { Card, Empty, LinkButton } from '../components/ui'
-import { fmt, fmtVol, formatDate, plural, todayISO } from '../utils'
+import { Button, Card, Empty, LinkButton } from '../components/ui'
+import { fmt, fmtVol, formatBytes, formatDate, formatDateTime, plural, todayISO } from '../utils'
+
+type AttentionIssue = {
+  key: string
+  tone: 'warn' | 'danger'
+  title: string
+  detail: string
+  to?: string
+  backup?: boolean
+}
 
 export default function Home() {
   const stacks = useLiveQuery(() => db.stacks.toArray(), []) ?? EMPTY
@@ -17,7 +29,39 @@ export default function Home() {
   const assortments = useLiveQuery(() => db.assortments.toArray(), []) ?? EMPTY
   const warehouses = useLiveQuery(() => db.warehouses.toArray(), []) ?? EMPTY
   const tasks = useLiveQuery(() => db.tasks.toArray(), []) ?? EMPTY
+  const inventorySessions = useLiveQuery(() => db.inventorySessions.toArray(), []) ?? EMPTY
   const demo = useLiveQuery(() => getSetting('demoData'), [])
+  const lastBackupAt = useLiveQuery(() => getSetting('lastBackupAt'), [])
+  const reminderRaw = useLiveQuery(() => getSetting('backupReminderDays'), [])
+  const [storage, setStorage] = useState<StorageInfo | null>(null)
+  const [backupBusy, setBackupBusy] = useState(false)
+  const [backupError, setBackupError] = useState('')
+  const fieldMode = getFieldMode()
+
+  useEffect(() => {
+    let alive = true
+    void getStorageInfo()
+      .then((info) => {
+        if (alive) setStorage(info)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  async function handleBackup() {
+    if (backupBusy) return
+    setBackupBusy(true)
+    setBackupError('')
+    try {
+      await exportBackup()
+    } catch (e) {
+      setBackupError(e instanceof Error ? e.message : 'Не удалось сохранить копию.')
+    } finally {
+      setBackupBusy(false)
+    }
+  }
 
   const byStack = useMemo(() => {
     const map = new Map<number, Movement[]>()
@@ -82,6 +126,89 @@ export default function Home() {
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 3)
 
+  const reminderDays = reminderRaw === undefined ? 7 : Number(reminderRaw) || 0
+  const backupTime = lastBackupAt ? new Date(lastBackupAt).getTime() : 0
+  const backupDays = backupTime ? Math.max(0, Math.floor((Date.now() - backupTime) / 86_400_000)) : null
+  const backupDue = reminderDays > 0 && (backupDays === null || backupDays >= reminderDays)
+  const okDetail =
+    backupDays === null
+      ? reminderDays === 0
+        ? 'Проверки пройдены. Напоминание о копии отключено.'
+        : 'Проверки пройдены.'
+      : backupDays === 0
+        ? 'Копия сделана сегодня.'
+        : `Копия сделана ${backupDays} дн. назад.`
+
+  const inventoryCutoff = addDays(today, -180)
+  const latestInventory = new Map<number, InventorySession>()
+  for (const session of inventorySessions) {
+    if (session.date < inventoryCutoff) continue
+    const current = latestInventory.get(session.warehouseId)
+    if (!current || session.createdAt > current.createdAt) latestInventory.set(session.warehouseId, session)
+  }
+  const inventoryDiffs = [...latestInventory.values()].filter((session) => Math.abs(session.totalDiff) > 0.001)
+  const inventoryDiffTotal = inventoryDiffs.reduce((sum, session) => sum + session.totalDiff, 0)
+  const latestDiff = [...inventoryDiffs].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+  const negativeCount = active.filter((stack) => (stockByStack.get(stack.id!)?.volume ?? 0) < -0.001).length
+  const storageTight = Boolean(
+    storage?.usage != null && storage.quota && storage.usage / storage.quota > 0.85,
+  )
+
+  const issues: AttentionIssue[] = []
+  if (backupDue) {
+    issues.push({
+      key: 'backup',
+      tone: backupDays === null || backupDays >= reminderDays * 2 ? 'danger' : 'warn',
+      title:
+        backupDays === null
+          ? 'Резервная копия ещё не делалась'
+          : `Резервная копия не делалась ${backupDays} дн.`,
+      detail: lastBackupAt
+        ? `Последняя копия: ${formatDateTime(lastBackupAt)}`
+        : 'Данные хранятся только в этом телефоне.',
+      backup: true,
+    })
+  }
+  if (overdueCount > 0) {
+    issues.push({
+      key: 'tasks',
+      tone: 'danger',
+      title: `Просрочено задач: ${overdueCount}`,
+      detail: 'Сроки уже прошли',
+      to: '/tasks',
+    })
+  }
+  if (inventoryDiffs.length > 0) {
+    issues.push({
+      key: 'inventory',
+      tone: 'warn',
+      title: `Расхождения по инвентаризации: ${inventoryDiffs.length}`,
+      detail:
+        inventoryDiffs.length === 1 && latestDiff
+          ? `${formatDate(latestDiff.date)} · разница ${inventoryDiffTotal > 0 ? '+' : ''}${fmtVol(inventoryDiffTotal)} м³`
+          : `Общая разница ${inventoryDiffTotal > 0 ? '+' : ''}${fmtVol(inventoryDiffTotal)} м³`,
+      to: '/inventory',
+    })
+  }
+  if (negativeCount > 0) {
+    issues.push({
+      key: 'negative',
+      tone: 'danger',
+      title: `Отрицательный остаток: ${negativeCount}`,
+      detail: 'Проверьте операции по штабелю',
+      to: '/stacks',
+    })
+  }
+  if (storageTight && storage?.usage != null && storage.quota) {
+    issues.push({
+      key: 'storage',
+      tone: 'warn',
+      title: 'Память почти заполнена',
+      detail: `Занято ${formatBytes(storage.usage)} из ${formatBytes(storage.quota)}`,
+      to: '/settings',
+    })
+  }
+
   return (
     <div className="page">
       <section className="hero">
@@ -114,6 +241,69 @@ export default function Home() {
           </Link>
         </Card>
       ) : null}
+
+      {fieldMode ? (
+        <div className="quick-grid">
+          <Link to="/stacks" className="quick-tile">
+            Штабели
+          </Link>
+          <Link to="/operations" className="quick-tile">
+            Движение
+          </Link>
+          <Link to="/tasks" className="quick-tile">
+            Задачи
+          </Link>
+          <Link to="/inventory" className="quick-tile">
+            Инвентаризация
+          </Link>
+        </div>
+      ) : null}
+
+      <Card className="attention-card">
+        <div className="section-head">
+          <h2>Требует внимания</h2>
+          {issues.length > 0 ? (
+            <span className="attention-count">{issues.length}</span>
+          ) : (
+            <span className="attention-ok">✓</span>
+          )}
+        </div>
+        {issues.length === 0 ? (
+          <div className="attention-row">
+            <span className="attention-dot ok" />
+            <div className="attention-row-main">
+              <div className="attention-row-title">Всё в порядке</div>
+              <div className="attention-row-detail">{okDetail}</div>
+            </div>
+          </div>
+        ) : (
+          issues.map((issue) => (
+            <div key={issue.key} className="attention-row">
+              <span className={`attention-dot ${issue.tone}`} />
+              <div className="attention-row-main">
+                <div className="attention-row-title">{issue.title}</div>
+                <div className="attention-row-detail">{issue.detail}</div>
+              </div>
+              {issue.backup ? (
+                <Button
+                  variant="secondary"
+                  small
+                  disabled={backupBusy}
+                  onClick={() => void handleBackup()}
+                  aria-label="Сохранить резервную копию"
+                >
+                  {backupBusy ? '…' : 'Сохранить'}
+                </Button>
+              ) : issue.to ? (
+                <Link to={issue.to} className="attention-link">
+                  Открыть
+                </Link>
+              ) : null}
+            </div>
+          ))
+        )}
+        {backupError ? <div className="form-error">{backupError}</div> : null}
+      </Card>
 
       <Card className="home-tasks">
         <div className="section-head">

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Button, Card, PageHead } from '../components/ui'
@@ -17,7 +17,9 @@ import {
   saveQuickDiameters,
   saveQuickLengths,
 } from '../preferences'
-import { getTheme, saveTheme, type ThemeMode } from '../theme'
+import { getFieldMode, getTheme, saveFieldMode, saveTheme, type ThemeMode } from '../theme'
+import { getStorageInfo, type StorageInfo } from '../storage'
+import { formatBytes, formatDateTime } from '../utils'
 import { LOG_LENGTHS } from '../volume'
 
 function CatalogList({
@@ -135,13 +137,40 @@ export default function Settings() {
   const [pinError, setPinError] = useState('')
 
   const [themeMode, setThemeMode] = useState<ThemeMode>(getTheme)
+  const [fieldMode, setFieldMode] = useState(getFieldMode)
   const [quickDiameters, setQuickDiameters] = useState(() => getQuickDiameters().join(', '))
   const [quickLengths, setQuickLengths] = useState<number[]>(getQuickLengths)
   const [lockMinutes, setLockMinutes] = useState(() => getLockMinutes())
+  const [storage, setStorage] = useState<StorageInfo | null>(null)
+  const lastBackupAt = useLiveQuery(() => getSetting('lastBackupAt'), [])
+  const lastBackupBytes = useLiveQuery(() => getSetting('lastBackupBytes'), [])
+  const reminderRaw = useLiveQuery(() => getSetting('backupReminderDays'), [])
+  const reminderDays = reminderRaw === undefined ? 7 : Number(reminderRaw) || 0
+
+  useEffect(() => {
+    let alive = true
+    void getStorageInfo()
+      .then((info) => {
+        if (alive) setStorage(info)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [stacksCount, photosCount, logCountsCount])
 
   function changeTheme(mode: ThemeMode) {
     saveTheme(mode)
     setThemeMode(mode)
+  }
+
+  function changeFieldMode(enabled: boolean) {
+    saveFieldMode(enabled)
+    setFieldMode(enabled)
+  }
+
+  async function changeReminderDays(value: number) {
+    await setSetting('backupReminderDays', String(value))
   }
 
   function changeLockMinutes(value: number) {
@@ -328,30 +357,60 @@ export default function Settings() {
       <section className="section">
         <div className="section-head"><h2>Оформление</h2></div>
         <Card>
-          <div className="setting-title">Тема</div>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={fieldMode}
+              onChange={(e) => changeFieldMode(e.target.checked)}
+            />
+            <span>
+              <span className="setting-title">Полевой режим</span>
+              <span className="field-hint check-hint">
+                Контрастная тема «Солнце» и крупные кнопки для работы на улице.
+              </span>
+            </span>
+          </label>
+
+          <div className="setting-title" style={{ marginTop: 14 }}>Тема</div>
           <div className="segmented" style={{ marginTop: 10 }}>
             <button
               type="button"
-              className={themeMode === 'light' ? 'active' : ''}
+              disabled={fieldMode}
+              className={!fieldMode && themeMode === 'light' ? 'active' : ''}
               onClick={() => changeTheme('light')}
             >
               Светлая
             </button>
             <button
               type="button"
-              className={themeMode === 'dark' ? 'active' : ''}
+              disabled={fieldMode}
+              className={!fieldMode && themeMode === 'dark' ? 'active' : ''}
               onClick={() => changeTheme('dark')}
             >
               Тёмная
             </button>
             <button
               type="button"
-              className={themeMode === 'system' ? 'active' : ''}
+              disabled={fieldMode}
+              className={fieldMode || themeMode === 'sun' ? 'active' : ''}
+              onClick={() => changeTheme('sun')}
+            >
+              Солнце
+            </button>
+            <button
+              type="button"
+              disabled={fieldMode}
+              className={!fieldMode && themeMode === 'system' ? 'active' : ''}
               onClick={() => changeTheme('system')}
             >
-              Системная
+              Система
             </button>
           </div>
+          {fieldMode ? (
+            <div className="muted small-note">
+              В полевом режиме используется тема «Солнце». Выключите его, чтобы выбрать другую тему.
+            </div>
+          ) : null}
         </Card>
       </section>
 
@@ -499,6 +558,25 @@ export default function Settings() {
             Регулярно сохраняйте копию и отправляйте себе в мессенджер или на почту. Копия содержит штабели, операции,
             инвентаризации, подсчёты по фото, фото, справочники и настройки.
           </p>
+          <div className="backup-status">
+            <span className="muted">Последняя копия:</span>{' '}
+            <strong>{lastBackupAt ? formatDateTime(lastBackupAt) : 'ещё не делалась'}</strong>
+            {lastBackupAt && lastBackupBytes ? (
+              <span className="muted"> · {formatBytes(Number(lastBackupBytes))}</span>
+            ) : null}
+          </div>
+          <label className="field-label" htmlFor="backup-reminder">Напоминать о копии</label>
+          <select
+            id="backup-reminder"
+            className="input backup-reminder"
+            value={reminderDays}
+            onChange={(e) => void changeReminderDays(Number(e.target.value))}
+          >
+            <option value={7}>Раз в 7 дней</option>
+            <option value={14}>Раз в 14 дней</option>
+            <option value={30}>Раз в 30 дней</option>
+            <option value={0}>Не напоминать</option>
+          </select>
           <div className="form-stack">
             <Button block disabled={busy} onClick={() => void doExport()}>
               <IconDownload size={18} /> Сохранить копию в файл
@@ -518,7 +596,17 @@ export default function Settings() {
               }}
             />
           </div>
-          <div className="muted small-note">Сейчас: {stacksCount} штабелей, {photosCount} фото.</div>
+          <div className="muted small-note">
+            Сейчас: {stacksCount} штабелей, {photosCount} фото.
+            {storage ? (
+              <>
+                {' '}· Ваши данные: {formatBytes(storage.dataBytes)}.
+                {storage.usage != null && storage.quota
+                  ? ` Занято приложением: ${formatBytes(storage.usage)} из ${formatBytes(storage.quota)}.`
+                  : ''}
+              </>
+            ) : null}
+          </div>
         </Card>
       </section>
 

@@ -37,6 +37,14 @@ export function formatDateTime(iso: string): string {
   })
 }
 
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 МБ'
+  const megabytes = bytes / (1024 * 1024)
+  if (megabytes >= 1024) return `${(megabytes / 1024).toFixed(1).replace('.', ',')} ГБ`
+  if (megabytes >= 10) return `${Math.round(megabytes)} МБ`
+  return `${megabytes.toFixed(1).replace('.', ',')} МБ`
+}
+
 export function fileStamp(): string {
   const d = new Date()
   const z = (n: number) => String(n).padStart(2, '0')

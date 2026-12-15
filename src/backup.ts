@@ -1,4 +1,4 @@
-import { db } from './db'
+import { db, setSetting } from './db'
 import type {
   Assortment,
   AuditEntry,
@@ -118,6 +118,12 @@ export async function exportBackup(): Promise<void> {
 
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
   downloadBlob(blob, `lesnoy-sklad-${fileStamp()}.json`)
+  try {
+    await setSetting('lastBackupAt', new Date().toISOString())
+    await setSetting('lastBackupBytes', String(blob.size))
+  } catch {
+    // Файл уже сохранён; отметка о копии не критична.
+  }
 }
 
 export async function importBackup(file: File): Promise<void> {
