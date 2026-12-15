@@ -17,9 +17,11 @@ import {
   saveQuickDiameters,
   saveQuickLengths,
 } from '../preferences'
+import { APP_VERSION, BUILD_SHA, BUILD_TIME } from '../buildInfo'
+import { MODEL_INFO } from '../logSuggestion'
 import { getFieldMode, getTheme, saveFieldMode, saveTheme, type ThemeMode } from '../theme'
 import { getStorageInfo, type StorageInfo } from '../storage'
-import { formatBytes, formatDateTime } from '../utils'
+import { formatBytes, formatDate, formatDateTime } from '../utils'
 import { LOG_LENGTHS } from '../volume'
 
 function CatalogList({
@@ -142,6 +144,9 @@ export default function Settings() {
   const [quickLengths, setQuickLengths] = useState<number[]>(getQuickLengths)
   const [lockMinutes, setLockMinutes] = useState(() => getLockMinutes())
   const [storage, setStorage] = useState<StorageInfo | null>(null)
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const [updateStatus, setUpdateStatus] = useState('')
+  const [updateTone, setUpdateTone] = useState<'muted' | 'ok' | 'warn' | 'error'>('muted')
   const lastBackupAt = useLiveQuery(() => getSetting('lastBackupAt'), [])
   const lastBackupBytes = useLiveQuery(() => getSetting('lastBackupBytes'), [])
   const reminderRaw = useLiveQuery(() => getSetting('backupReminderDays'), [])
@@ -171,6 +176,55 @@ export default function Settings() {
 
   async function changeReminderDays(value: number) {
     await setSetting('backupReminderDays', String(value))
+  }
+
+  async function checkUpdates() {
+    if (checkingUpdate) return
+    if (!navigator.onLine) {
+      setUpdateTone('error')
+      setUpdateStatus('Нет подключения к интернету. Проверьте обновление, когда появится сеть.')
+      return
+    }
+    if (!('serviceWorker' in navigator)) {
+      setUpdateTone('error')
+      setUpdateStatus('В этом браузере проверка обновлений недоступна.')
+      return
+    }
+    setCheckingUpdate(true)
+    setUpdateTone('muted')
+    setUpdateStatus('Проверяю обновление…')
+    try {
+      const registration = await navigator.serviceWorker.getRegistration()
+      if (!registration) {
+        setUpdateTone('warn')
+        setUpdateStatus('Служба обновлений ещё не готова. Закройте и откройте приложение заново.')
+        return
+      }
+      let reloaded = false
+      const reload = () => {
+        if (reloaded) return
+        reloaded = true
+        window.location.reload()
+      }
+      navigator.serviceWorker.addEventListener('controllerchange', reload)
+      await registration.update()
+      await new Promise((resolve) => window.setTimeout(resolve, 1500))
+      if (registration.installing || registration.waiting) {
+        setUpdateTone('ok')
+        setUpdateStatus('Найдена новая версия. Обновляем приложение…')
+        window.setTimeout(reload, 2500)
+      } else {
+        navigator.serviceWorker.removeEventListener('controllerchange', reload)
+        setUpdateTone('ok')
+        setUpdateStatus('У вас последняя версия.')
+      }
+    } catch (error) {
+      console.warn('update check failed', error)
+      setUpdateTone('error')
+      setUpdateStatus('Не удалось проверить обновление. Проверьте интернет и попробуйте ещё раз.')
+    } finally {
+      setCheckingUpdate(false)
+    }
   }
 
   function changeLockMinutes(value: number) {
@@ -660,11 +714,33 @@ export default function Settings() {
       <section className="section">
         <div className="section-head"><h2>О программе</h2></div>
         <Card>
-          <div className="setting-title">Лесной склад · версия 0.1</div>
+          <div className="setting-title">Лесной склад · версия {APP_VERSION}</div>
+          <div className="about-info">
+            <div>
+              <span className="muted">Сборка:</span> {formatDateTime(BUILD_TIME)} · {BUILD_SHA}
+            </div>
+            <div>
+              <span className="muted">Модель подсчёта:</span> {MODEL_INFO.photos} фото ·{' '}
+              {formatDate(MODEL_INFO.trainedAt)}
+            </div>
+          </div>
           <p className="muted">
             Офлайн-учёт штабелей древесины. Объёмы — по ГОСТ 2708-75. Все данные остаются на устройстве. Официальный
             учёт ведётся в ЕГАИС и 1С; это приложение помогает держать собственный контроль и историю.
           </p>
+          <div className="update-block">
+            <div className="setting-title">Обновление приложения</div>
+            <p className="muted">
+              При открытии с интернетом приложение обновляется само. Здесь можно проверить вручную.
+            </p>
+            <Button variant="secondary" block disabled={checkingUpdate} onClick={() => void checkUpdates()}>
+              {checkingUpdate ? 'Проверяю…' : 'Проверить обновление'}
+            </Button>
+            {updateStatus ? <div className={`update-status ${updateTone}`}>{updateStatus}</div> : null}
+            <div className="muted small-note">
+              Если обновление вышло только что, проверка может увидеть его через несколько минут.
+            </div>
+          </div>
           <div className="danger-zone">
             <div className="danger-title">Очистить все данные</div>
             <Button variant="danger" block disabled={busy} onClick={() => void wipeAll()}>

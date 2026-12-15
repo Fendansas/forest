@@ -1,5 +1,11 @@
 import type { LogCountMarker } from './types'
 
+/** Какая модель сейчас встроена в приложение. Обновлять вместе с ONNX. */
+export const MODEL_INFO = {
+  photos: 126,
+  trainedAt: '2026-12-15',
+} as const
+
 const MAX_SIDE = 1024
 const MIN_SIDE = 448
 const CONF = 0.55

@@ -2552,6 +2552,42 @@ tfoot td {
 }
 
 
+.about-info {
+  margin: 10px 0 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.update-block {
+  margin: 16px 0 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.update-block p {
+  margin: 6px 0 10px;
+}
+
+.update-status {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.update-status.ok {
+  color: var(--green-dark);
+  font-weight: 600;
+}
+
+.update-status.warn {
+  color: var(--amber-text);
+}
+
+.update-status.error {
+  color: var(--red);
+}
+
 .check-row {
   display: flex;
   align-items: flex-start;
@@ -2745,6 +2781,14 @@ html[data-field='1'] .page {
 
 html[data-field='1'] .card {
   padding: 18px;
+}
+
+html[data-field='1'] .about-info {
+  font-size: 16px;
+}
+
+html[data-field='1'] .update-status {
+  font-size: 15px;
 }
 
 html[data-field='1'] .attention-row {

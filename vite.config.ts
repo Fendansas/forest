@@ -1,10 +1,29 @@
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+  version: string
+}
+let gitSha = 'local'
+try {
+  gitSha = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim()
+} catch {
+  // Вне git-репозитория оставляем local.
+}
+const buildSha = (process.env.GITHUB_SHA || gitSha).slice(0, 7)
+const buildTime = new Date().toISOString()
+
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __BUILD_SHA__: JSON.stringify(buildSha),
+    __BUILD_TIME__: JSON.stringify(buildTime),
+  },
   server: {
     port: 3100,
     strictPort: true,
