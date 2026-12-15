@@ -399,30 +399,34 @@ def evaluate(
     confs: list[float],
     output_dir: Path | None = None,
     tile: int = 512,
+    areas: tuple[int, ...] = (3, 10, 15, 20),
 ) -> dict:
     heats = [photo_heatmap(model, photo.image, tile=tile) for photo in photos]
     sweep = []
     for conf in confs:
-        rows = []
-        for photo, (heat, scale) in zip(photos, heats):
-            points = component_points(heat, conf, scale=scale)
-            rows.append(
-                {
-                    "name": photo.name,
-                    "ground_truth": len(photo.points),
-                    "predicted": len(points),
-                    "diff": len(points) - len(photo.points),
-                }
+        for area in areas:
+            rows = []
+            for photo, (heat, scale) in zip(photos, heats):
+                points = component_points(heat, conf, scale=scale, min_area=area)
+                rows.append(
+                    {
+                        "name": photo.name,
+                        "ground_truth": len(photo.points),
+                        "predicted": len(points),
+                        "diff": len(points) - len(photo.points),
+                    }
+                )
+            mae = sum(abs(row["diff"]) for row in rows) / max(1, len(rows))
+            relative = sum(abs(row["diff"]) / max(1, row["ground_truth"]) for row in rows) / max(1, len(rows))
+            sweep.append(
+                {"conf": conf, "min_area": area, "mae": mae, "relative": relative, "rows": rows}
             )
-        mae = sum(abs(row["diff"]) for row in rows) / max(1, len(rows))
-        relative = sum(abs(row["diff"]) / max(1, row["ground_truth"]) for row in rows) / max(1, len(rows))
-        sweep.append({"conf": conf, "mae": mae, "relative": relative, "rows": rows})
 
     best = min(sweep, key=lambda item: item["relative"])
     if output_dir is not None:
         output_dir.mkdir(parents=True, exist_ok=True)
         for photo, (heat, scale) in zip(photos, heats):
-            points = component_points(heat, best["conf"], scale=scale)
+            points = component_points(heat, best["conf"], scale=scale, min_area=best["min_area"])
             preview = photo.image.copy()
             from PIL import ImageDraw
 
@@ -510,7 +514,7 @@ def main() -> None:
             best = result["best"]
             print(
                 f"эпоха {epoch:3d}  loss {average_loss:.4f}  "
-                f"conf {best['conf']:.2f}  MAE {best['mae']:.1f}  "
+                f"conf {best['conf']:.2f} area {best['min_area']:2d}  MAE {best['mae']:.1f}  "
                 f"ошибка {best['relative'] * 100:.1f}%"
             )
             for row in best["rows"]:
