@@ -16,6 +16,18 @@ export interface Warehouse {
   note?: string
 }
 
+export interface Vehicle {
+  id?: ID
+  name: string
+  note?: string
+}
+
+export interface Driver {
+  id?: ID
+  name: string
+  phone?: string
+}
+
 export interface Stack {
   id?: ID
   number: string
@@ -56,6 +68,7 @@ export interface Movement {
   qty?: number
   counterparty?: string
   vehicle?: string
+  driver?: string
   document?: string
   note?: string
   /** Для инвентаризации: учётный остаток до сверки. */

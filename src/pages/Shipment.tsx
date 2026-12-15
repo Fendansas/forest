@@ -17,11 +17,14 @@ export default function Shipment() {
   const navigate = useNavigate()
   const stack = useLiveQuery(() => db.stacks.get(stackId), [stackId])
   const movements = useLiveQuery(() => db.movements.where('stackId').equals(stackId).toArray(), [stackId]) ?? []
+  const vehicles = useLiveQuery(() => db.vehicles.toArray(), []) ?? []
+  const drivers = useLiveQuery(() => db.drivers.toArray(), []) ?? []
 
   const [lines, setLines] = useState<VolumeLine[]>([])
   const [date, setDate] = useState(todayISO())
   const [counterparty, setCounterparty] = useState('')
   const [vehicle, setVehicle] = useState('')
+  const [driver, setDriver] = useState('')
   const [document, setDocument] = useState('')
   const [note, setNote] = useState('')
   const [vehiclePhoto, setVehiclePhoto] = useState<Blob | null>(null)
@@ -130,6 +133,7 @@ export default function Shipment() {
         qty: totalQty,
         counterparty: counterparty.trim() || undefined,
         vehicle: vehicle.trim() || undefined,
+        driver: driver.trim() || undefined,
         document: document.trim() || undefined,
         note: note.trim() || undefined,
       }
@@ -153,6 +157,8 @@ export default function Shipment() {
         }
         await db.stacks.update(stackId, { updatedAt: now })
       })
+      await rememberVehicle(vehicle)
+      await rememberDriver(driver)
       const photoText = [vehiclePhoto ? 'машина' : '', trailerPhoto ? 'прицеп' : '']
         .filter(Boolean)
         .join(', ')
@@ -166,6 +172,32 @@ export default function Shipment() {
       setError(e instanceof Error ? e.message : 'Не удалось сохранить отгрузку.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function rememberVehicle(name: string) {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    try {
+      const existing = await db.vehicles.toArray()
+      if (!existing.some((item) => item.name.trim().toLowerCase() === trimmed.toLowerCase())) {
+        await db.vehicles.add({ name: trimmed })
+      }
+    } catch {
+      // Справочник не должен мешать сохранению отгрузки.
+    }
+  }
+
+  async function rememberDriver(name: string) {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    try {
+      const existing = await db.drivers.toArray()
+      if (!existing.some((item) => item.name.trim().toLowerCase() === trimmed.toLowerCase())) {
+        await db.drivers.add({ name: trimmed })
+      }
+    } catch {
+      // Справочник не должен мешать сохранению отгрузки.
     }
   }
 
@@ -298,12 +330,42 @@ export default function Shipment() {
               </Field>
               <div className="grid-2">
                 <Field label="Машина" hint="необязательно">
-                  <input className="input" value={vehicle} onChange={(e) => setVehicle(e.target.value)} />
+                  <input
+                    className="input"
+                    list="vehicle-options"
+                    value={vehicle}
+                    onChange={(e) => setVehicle(e.target.value)}
+                  />
                 </Field>
-                <Field label="Документ (ТТН)" hint="необязательно">
-                  <input className="input" value={document} onChange={(e) => setDocument(e.target.value)} />
+                <Field label="Водитель" hint="необязательно">
+                  <input
+                    className="input"
+                    list="driver-options"
+                    value={driver}
+                    onChange={(e) => setDriver(e.target.value)}
+                  />
                 </Field>
               </div>
+              <datalist id="vehicle-options">
+                {vehicles.map((item) => (
+                  <option key={item.id} value={item.name}>
+                    {item.note ?? ''}
+                  </option>
+                ))}
+              </datalist>
+              <datalist id="driver-options">
+                {drivers.map((item) => (
+                  <option key={item.id} value={item.name}>
+                    {item.phone ?? ''}
+                  </option>
+                ))}
+              </datalist>
+              <div className="field-hint">
+                Введённые машина и водитель сохранятся в справочник для подсказок.
+              </div>
+              <Field label="Документ (ТТН)" hint="необязательно">
+                <input className="input" value={document} onChange={(e) => setDocument(e.target.value)} />
+              </Field>
 
               <div className="field">
                 <span className="field-label">Фото машины и прицепа</span>

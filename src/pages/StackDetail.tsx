@@ -50,6 +50,7 @@ function MovementRow({ movement, onDelete }: { movement: Movement; onDelete: () 
         <div className="history-detail">
           {movement.counterparty ? <div>{movement.counterparty}</div> : null}
           {movement.vehicle ? <div className="muted">Машина: {movement.vehicle}</div> : null}
+          {movement.driver ? <div className="muted">Водитель: {movement.driver}</div> : null}
           {movement.document ? <div className="muted">Документ: {movement.document}</div> : null}
           {movement.lines?.length ? <div className="muted">{describeLines(movement.lines)}</div> : null}
           {movement.qty ? <div className="muted">Количество: {fmt(movement.qty, 0)} шт.</div> : null}
@@ -249,7 +250,14 @@ export default function StackDetail() {
       <section className="section">
         <div className="section-head">
           <h2>Фото штабеля</h2>
-          <span className="muted">{sortedPhotos.length}</span>
+          <div className="section-head-right">
+            {sortedPhotos.length > 0 ? (
+              <Link to={`/stacks/${stackId}/photos`} className="section-link">
+                Лента →
+              </Link>
+            ) : null}
+            <span className="muted">{sortedPhotos.length}</span>
+          </div>
         </div>
         {sortedPhotos.length === 0 ? (
           <Card>

@@ -24,22 +24,29 @@ import { getStorageInfo, type StorageInfo } from '../storage'
 import { formatBytes, formatDate, formatDateTime } from '../utils'
 import { LOG_LENGTHS } from '../volume'
 
-function CatalogList({
+function CatalogList<T extends { id?: number; name: string }>({
   title,
   hint,
   items,
   add,
   rename,
   remove,
+  getExtra,
+  extraLabel,
+  extraPlaceholder,
 }: {
   title: string
   hint?: string
-  items: { id?: number; name: string }[]
-  add: (name: string) => Promise<unknown>
-  rename: (id: number, name: string) => Promise<unknown>
+  items: T[]
+  add: (name: string, extra?: string) => Promise<unknown>
+  rename: (id: number, name: string, extra?: string) => Promise<unknown>
   remove: (id: number, name: string) => Promise<void>
+  getExtra?: (item: T) => string | undefined
+  extraLabel?: string
+  extraPlaceholder?: string
 }) {
   const [name, setName] = useState('')
+  const [extra, setExtra] = useState('')
   const [busy, setBusy] = useState(false)
   const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name, 'ru'))
 
@@ -52,21 +59,31 @@ function CatalogList({
     }
     setBusy(true)
     try {
-      await add(trimmed)
+      await add(trimmed, extra.trim() || undefined)
       setName('')
+      setExtra('')
     } finally {
       setBusy(false)
     }
   }
 
-  async function edit(item: { id?: number; name: string }) {
+  async function edit(item: T) {
     if (item.id === undefined) return
     const next = window.prompt('Новое название', item.name)
-    if (!next || !next.trim() || next.trim() === item.name) return
-    await rename(item.id, next.trim())
+    if (next === null) return
+    const trimmed = next.trim()
+    if (!trimmed) return
+    let nextExtra: string | undefined
+    if (extraLabel) {
+      const prompted = window.prompt(extraLabel, getExtra?.(item) ?? '')
+      if (prompted === null) return
+      nextExtra = prompted.trim() || undefined
+    }
+    if (trimmed === item.name && nextExtra === (getExtra?.(item) ?? undefined)) return
+    await rename(item.id, trimmed, nextExtra)
   }
 
-  async function del(item: { id?: number; name: string }) {
+  async function del(item: T) {
     if (item.id === undefined) return
     if (!window.confirm(`Удалить «${item.name}»?`)) return
     try {
@@ -81,34 +98,75 @@ function CatalogList({
       <div className="catalog-title">{title}</div>
       {hint ? <div className="muted catalog-hint">{hint}</div> : null}
       <div className="catalog-list">
-        {sorted.map((item) => (
-          <div key={item.id} className="catalog-row">
-            <button type="button" className="catalog-name" onClick={() => void edit(item)}>
-              {item.name}
-            </button>
-            <button type="button" className="icon-btn danger" onClick={() => void del(item)} aria-label={`Удалить ${item.name}`}>
-              <IconTrash size={17} />
-            </button>
-          </div>
-        ))}
+        {sorted.map((item) => {
+          const itemExtra = getExtra?.(item)
+          return (
+            <div key={item.id} className="catalog-row">
+              <button type="button" className="catalog-name" onClick={() => void edit(item)}>
+                <span>{item.name}</span>
+                {itemExtra ? <span className="catalog-extra">{itemExtra}</span> : null}
+              </button>
+              <button
+                type="button"
+                className="icon-btn danger"
+                onClick={() => void del(item)}
+                aria-label={`Удалить ${item.name}`}
+              >
+                <IconTrash size={17} />
+              </button>
+            </div>
+          )
+        })}
       </div>
-      <div className="select-add-row">
-        <input
-          className="input"
-          value={name}
-          placeholder="Добавить название"
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              void addItem()
-            }
-          }}
-        />
-        <Button variant="secondary" onClick={() => void addItem()} disabled={busy}>
-          Добавить
-        </Button>
-      </div>
+      {extraLabel ? (
+        <div className="catalog-add">
+          <input
+            className="input"
+            value={name}
+            placeholder="Добавить название"
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void addItem()
+              }
+            }}
+          />
+          <input
+            className="input"
+            value={extra}
+            placeholder={extraPlaceholder ?? extraLabel}
+            onChange={(e) => setExtra(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void addItem()
+              }
+            }}
+          />
+          <Button variant="secondary" onClick={() => void addItem()} disabled={busy}>
+            Добавить
+          </Button>
+        </div>
+      ) : (
+        <div className="select-add-row">
+          <input
+            className="input"
+            value={name}
+            placeholder="Добавить название"
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void addItem()
+              }
+            }}
+          />
+          <Button variant="secondary" onClick={() => void addItem()} disabled={busy}>
+            Добавить
+          </Button>
+        </div>
+      )}
     </Card>
   )
 }
@@ -118,6 +176,8 @@ export default function Settings() {
   const species = useLiveQuery(() => db.species.toArray(), []) ?? []
   const assortments = useLiveQuery(() => db.assortments.toArray(), []) ?? []
   const warehouses = useLiveQuery(() => db.warehouses.toArray(), []) ?? []
+  const vehicles = useLiveQuery(() => db.vehicles.toArray(), []) ?? []
+  const drivers = useLiveQuery(() => db.drivers.toArray(), []) ?? []
   const stacksCount = useLiveQuery(() => db.stacks.count(), []) ?? 0
   const photosCount = useLiveQuery(() => db.photos.count(), []) ?? 0
   const logCountsCount = useLiveQuery(() => db.logCounts.count(), []) ?? 0
@@ -405,6 +465,32 @@ export default function Settings() {
             await usedMessage('warehouseId', id)
             await db.warehouses.delete(id)
           }}
+        />
+        <CatalogList
+          title="Машины"
+          hint="Подсказки при отгрузке. Новые машины запоминаются автоматически."
+          items={vehicles}
+          add={(name, note) => db.vehicles.add({ name, note })}
+          rename={(id, name, note) => db.vehicles.update(id, { name, note })}
+          remove={async (id) => {
+            await db.vehicles.delete(id)
+          }}
+          getExtra={(item) => item.note}
+          extraLabel="Примечание"
+          extraPlaceholder="например, 10 м³ или номер"
+        />
+        <CatalogList
+          title="Водители"
+          hint="Подсказки при отгрузке. Новые водители запоминаются автоматически."
+          items={drivers}
+          add={(name, phone) => db.drivers.add({ name, phone })}
+          rename={(id, name, phone) => db.drivers.update(id, { name, phone })}
+          remove={async (id) => {
+            await db.drivers.delete(id)
+          }}
+          getExtra={(item) => item.phone}
+          extraLabel="Телефон"
+          extraPlaceholder="+375 ..."
         />
       </section>
 

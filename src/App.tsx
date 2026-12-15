@@ -11,11 +11,13 @@ import Stacks from './pages/Stacks'
 import StackNew from './pages/StackNew'
 import StackEdit from './pages/StackEdit'
 import StackDetail from './pages/StackDetail'
+import StackPhotosPage from './pages/StackPhotosPage'
 import AddVolume from './pages/AddVolume'
 import Shipment from './pages/Shipment'
 import Inventory from './pages/Inventory'
 import Operations from './pages/Operations'
 import Reports from './pages/Reports'
+import ManagementSummaryPage from './pages/ManagementSummaryPage'
 import Settings from './pages/Settings'
 import StoragePage from './pages/Storage'
 import WarehouseInventory from './pages/WarehouseInventory'
@@ -147,10 +149,12 @@ export default function App() {
           <Route path="/stacks/:id/ship" element={<Shipment />} />
           <Route path="/stacks/:id/inventory" element={<Inventory />} />
           <Route path="/stacks/:id/count" element={<LogCountPage />} />
+          <Route path="/stacks/:id/photos" element={<StackPhotosPage />} />
           <Route path="/counts/:id" element={<LogCountViewPage />} />
           <Route path="/operations" element={<Operations />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/reports" element={<Reports />} />
+          <Route path="/summary" element={<ManagementSummaryPage />} />
           <Route path="/inventory" element={<WarehouseInventory />} />
           <Route path="/inventory/sessions/:id" element={<InventorySessionPage />} />
           <Route path="/lesoseki" element={<Lesoseki />} />

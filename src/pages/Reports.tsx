@@ -187,6 +187,7 @@ export default function Reports() {
         'Кол-во, шт.': movementQty(m) || '',
         'Контрагент': m.counterparty ?? '',
         Машина: m.vehicle ?? '',
+        Водитель: m.driver ?? '',
         Документ: m.document ?? '',
         Примечание: m.note ?? '',
       }
@@ -219,6 +220,17 @@ export default function Reports() {
           </Button>
         }
       />
+
+      <Card className="no-print">
+        <div className="setting-title">Сводка для руководства</div>
+        <p className="muted">
+          Готовый отчёт за период: объёмы, лесосеки, расхождения, задачи и фото. Можно распечатать,
+          сохранить в PDF/Excel или отправить.
+        </p>
+        <LinkButton to="/summary" block>
+          Открыть сводку
+        </LinkButton>
+      </Card>
 
       <Card className="period-card no-print">
         <div className="grid-2">

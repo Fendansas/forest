@@ -2,6 +2,7 @@ import { db, setSetting } from './db'
 import type {
   Assortment,
   AuditEntry,
+  Driver,
   InventorySession,
   LogCount,
   Movement,
@@ -11,6 +12,7 @@ import type {
   Species,
   Stack,
   Task,
+  Vehicle,
   Warehouse,
 } from './types'
 import { blobToDataUrl, dataUrlToBlob, downloadBlob, fileStamp } from './utils'
@@ -43,6 +45,8 @@ export interface BackupFile {
   inventorySessions: InventorySession[]
   tasks: Task[]
   logCounts: BackupLogCount[]
+  vehicles?: Vehicle[]
+  drivers?: Driver[]
 }
 
 export async function exportBackup(): Promise<void> {
@@ -59,6 +63,8 @@ export async function exportBackup(): Promise<void> {
     inventorySessions,
     tasks,
     logCounts,
+    vehicles,
+    drivers,
   ] = await Promise.all([
     db.species.toArray(),
     db.assortments.toArray(),
@@ -72,6 +78,8 @@ export async function exportBackup(): Promise<void> {
     db.inventorySessions.toArray(),
     db.tasks.toArray(),
     db.logCounts.toArray(),
+    db.vehicles.toArray(),
+    db.drivers.toArray(),
   ])
 
   const backupPhotos: BackupPhoto[] = []
@@ -114,6 +122,8 @@ export async function exportBackup(): Promise<void> {
     tasks,
     settings: settings.filter((setting) => !setting.key.startsWith('logDraft:')),
     logCounts: backupLogCounts,
+    vehicles,
+    drivers,
   }
 
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
@@ -174,6 +184,8 @@ export async function importBackup(file: File): Promise<void> {
       db.inventorySessions,
       db.tasks,
       db.logCounts,
+      db.vehicles,
+      db.drivers,
     ],
     async () => {
       await Promise.all([
@@ -189,6 +201,8 @@ export async function importBackup(file: File): Promise<void> {
         db.inventorySessions.clear(),
         db.tasks.clear(),
         db.logCounts.clear(),
+        db.vehicles.clear(),
+        db.drivers.clear(),
       ])
       await db.species.bulkAdd(data.species ?? [])
       await db.assortments.bulkAdd(data.assortments ?? [])
@@ -202,6 +216,8 @@ export async function importBackup(file: File): Promise<void> {
       await db.inventorySessions.bulkAdd(data.inventorySessions ?? [])
       await db.tasks.bulkAdd(data.tasks ?? [])
       if (logCounts.length) await db.logCounts.bulkAdd(logCounts)
+      await db.vehicles.bulkAdd(data.vehicles ?? [])
+      await db.drivers.bulkAdd(data.drivers ?? [])
     },
   )
 }

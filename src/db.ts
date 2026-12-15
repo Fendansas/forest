@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import type {
   Assortment,
   AuditEntry,
+  Driver,
   InventorySession,
   LogCount,
   Movement,
@@ -11,6 +12,7 @@ import type {
   Species,
   Stack,
   Task,
+  Vehicle,
   Warehouse,
 } from './types'
 
@@ -53,6 +55,8 @@ class ForestDB extends Dexie {
   inventorySessions!: Table<InventorySession, number>
   tasks!: Table<Task, number>
   logCounts!: Table<LogCount, number>
+  vehicles!: Table<Vehicle, number>
+  drivers!: Table<Driver, number>
 
   constructor() {
     super('forest-db')
@@ -115,6 +119,22 @@ class ForestDB extends Dexie {
       inventorySessions: '++id, warehouseId, date, createdAt',
       tasks: '++id, status, dueDate, category, createdAt, completedAt, stackId',
       logCounts: '++id, stackId, createdAt',
+    })
+    this.version(6).stores({
+      species: '++id, name',
+      assortments: '++id, name',
+      warehouses: '++id, name',
+      stacks: '++id, number, warehouseId, speciesId, assortmentId, createdAt, archived',
+      movements: '++id, stackId, type, date, createdAt, sessionId',
+      photos: '++id, stackId, createdAt',
+      shipmentPhotos: '++id, movementId, kind, createdAt',
+      audit: '++id, at, stackId, action',
+      settings: 'key',
+      inventorySessions: '++id, warehouseId, date, createdAt',
+      tasks: '++id, status, dueDate, category, createdAt, completedAt, stackId',
+      logCounts: '++id, stackId, createdAt',
+      vehicles: '++id, name',
+      drivers: '++id, name',
     })
   }
 }

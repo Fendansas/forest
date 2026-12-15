@@ -31,7 +31,7 @@ export default function Operations() {
       const q = query.trim().toLowerCase()
       if (!q) return true
       const stack = stackById.get(m.stackId)
-      return [stack?.number, m.counterparty, m.vehicle, m.document, m.note]
+      return [stack?.number, m.counterparty, m.vehicle, m.driver, m.document, m.note]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(q))
     })
@@ -52,6 +52,7 @@ export default function Operations() {
         'Кол-во, шт.': movementQty(m) || '',
         'Контрагент': m.counterparty ?? '',
         Машина: m.vehicle ?? '',
+        Водитель: m.driver ?? '',
         Документ: m.document ?? '',
         Примечание: m.note ?? '',
       }
@@ -111,6 +112,13 @@ export default function Operations() {
                     {stack ? `Штабель № ${stack.number}` : 'Штабель удалён'}
                     {m.counterparty ? ` · ${m.counterparty}` : ''}
                   </div>
+                  {m.vehicle || m.driver ? (
+                    <div className="muted">
+                      {m.vehicle ? `Машина: ${m.vehicle}` : ''}
+                      {m.vehicle && m.driver ? ' · ' : ''}
+                      {m.driver ? `водитель: ${m.driver}` : ''}
+                    </div>
+                  ) : null}
                   {m.document ? <div className="muted">{m.document}</div> : null}
                   {m.lines?.length ? <div className="muted">{describeLines(m.lines)}</div> : null}
                   {m.note ? <div className="muted">{m.note}</div> : null}

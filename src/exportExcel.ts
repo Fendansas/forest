@@ -3,11 +3,7 @@ export interface SheetData {
   rows: Record<string, string | number>[]
 }
 
-/**
- * Формирует и скачивает Excel-файл.
- * Библиотека xlsx подгружается лениво, чтобы не утяжелять первый запуск.
- */
-export async function exportSheets(sheets: SheetData[], filename: string): Promise<void> {
+async function makeWorkbook(sheets: SheetData[]) {
   const XLSX = await import('xlsx')
   const workbook = XLSX.utils.book_new()
   for (const sheet of sheets) {
@@ -18,5 +14,23 @@ export async function exportSheets(sheets: SheetData[], filename: string): Promi
     const safeName = sheet.name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || 'Лист'
     XLSX.utils.book_append_sheet(workbook, worksheet, safeName)
   }
+  return { XLSX, workbook }
+}
+
+/** Формирует Excel-файл в памяти — например, чтобы отправить его через «Поделиться». */
+export async function buildSheetsFile(sheets: SheetData[], filename: string): Promise<File> {
+  const { XLSX, workbook } = await makeWorkbook(sheets)
+  const data = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer
+  return new File([data], filename, {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  })
+}
+
+/**
+ * Формирует и скачивает Excel-файл.
+ * Библиотека xlsx подгружается лениво, чтобы не утяжелять первый запуск.
+ */
+export async function exportSheets(sheets: SheetData[], filename: string): Promise<void> {
+  const { XLSX, workbook } = await makeWorkbook(sheets)
   XLSX.writeFile(workbook, filename)
 }

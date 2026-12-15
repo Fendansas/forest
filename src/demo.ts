@@ -288,6 +288,8 @@ export async function clearDemo(): Promise<void> {
       db.inventorySessions,
       db.tasks,
       db.logCounts,
+      db.vehicles,
+      db.drivers,
     ],
     async () => {
       for (const id of ids) {
@@ -326,6 +328,8 @@ export async function clearAllData(): Promise<void> {
       db.inventorySessions,
       db.tasks,
       db.logCounts,
+      db.vehicles,
+      db.drivers,
     ],
     async () => {
       await Promise.all([
@@ -341,6 +345,8 @@ export async function clearAllData(): Promise<void> {
         db.inventorySessions.clear(),
         db.tasks.clear(),
         db.logCounts.clear(),
+        db.vehicles.clear(),
+        db.drivers.clear(),
       ])
       await db.species.bulkAdd(DEFAULT_SPECIES.map((name) => ({ name })))
       await db.assortments.bulkAdd(DEFAULT_ASSORTMENTS.map((name) => ({ name })))
