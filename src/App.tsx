@@ -18,6 +18,7 @@ import Inventory from './pages/Inventory'
 import Operations from './pages/Operations'
 import Reports from './pages/Reports'
 import ManagementSummaryPage from './pages/ManagementSummaryPage'
+import NormsPage from './pages/NormsPage'
 import Settings from './pages/Settings'
 import StoragePage from './pages/Storage'
 import WarehouseInventory from './pages/WarehouseInventory'
@@ -155,6 +156,7 @@ export default function App() {
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/summary" element={<ManagementSummaryPage />} />
+          <Route path="/norms" element={<NormsPage />} />
           <Route path="/inventory" element={<WarehouseInventory />} />
           <Route path="/inventory/sessions/:id" element={<InventorySessionPage />} />
           <Route path="/lesoseki" element={<Lesoseki />} />

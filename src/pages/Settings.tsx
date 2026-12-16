@@ -433,6 +433,20 @@ export default function Settings() {
       {message ? <div className="notice">{message}</div> : null}
 
       <section className="section">
+        <div className="section-head"><h2>Нормы и законодательство</h2></div>
+        <Card>
+          <div className="setting-title">Справочник мастера леса</div>
+          <p className="muted">
+            Краткие выжимки по Лесному кодексу, рубкам, учёту древесины, ГОСТам, пожарной безопасности, охране
+            труда, таксам и лесовосстановлению. Работает офлайн.
+          </p>
+          <Button block onClick={() => navigate('/norms')}>
+            Открыть нормы
+          </Button>
+        </Card>
+      </section>
+
+      <section className="section">
         <div className="section-head"><h2>Справочники</h2></div>
         <div className="muted section-note">Нажмите на название, чтобы переименовать. Корзина — удалить (если не используется).</div>
         <CatalogList

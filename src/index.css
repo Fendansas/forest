@@ -2552,6 +2552,260 @@ tfoot td {
 }
 
 
+.norms-disclaimer {
+  background: var(--amber-bg);
+  border-color: var(--amber-bg);
+}
+
+.norms-disclaimer-title {
+  margin-bottom: 4px;
+  font-weight: 700;
+  color: var(--amber-text);
+}
+
+.norms-disclaimer p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.norms-disclaimer p + p {
+  margin-top: 6px;
+}
+
+.norms-controls .field + .field {
+  margin-top: 12px;
+}
+
+.norms-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.norms-search-row .input {
+  flex: 1;
+}
+
+.norms-search-row .btn {
+  flex: none;
+}
+
+.norms-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.norms-chip-count {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.norms-result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.norms-reset {
+  border: 0;
+  background: none;
+  padding: 6px 4px;
+  color: var(--green);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.norms-offline-note {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.norms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.norm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.norm-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.norm-category {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--green-bg);
+  color: var(--green-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.norm-checked {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.norm-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.norm-doc {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.norm-status {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.norm-status-label {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.norm-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.norm-summary li::marker {
+  color: var(--green);
+}
+
+.norm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.norm-tag {
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.norm-source {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.norm-source-label {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.norm-source-meta {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.norm-source-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: var(--green-button);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.norm-source-link:hover {
+  background: var(--green-button-hover);
+}
+
+.norms-footer-note {
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+html[data-field='1'] .norms-chip {
+  min-height: 48px;
+  font-size: 15px;
+}
+
+html[data-field='1'] .norm-title {
+  font-size: 19px;
+}
+
+html[data-field='1'] .norm-doc {
+  font-size: 15px;
+}
+
+html[data-field='1'] .norm-summary {
+  font-size: 16px;
+}
+
+html[data-field='1'] .norm-status,
+html[data-field='1'] .norm-checked,
+html[data-field='1'] .norm-source-label,
+html[data-field='1'] .norm-source-meta,
+html[data-field='1'] .norms-offline-note,
+html[data-field='1'] .norms-footer-note {
+  font-size: 14px;
+}
+
+html[data-field='1'] .norm-category,
+html[data-field='1'] .norm-tag {
+  font-size: 13px;
+}
+
+html[data-field='1'] .norm-source-link {
+  min-height: 56px;
+  padding: 0 20px;
+  font-size: 17px;
+}
+
 .summary-card {
   display: flex;
   flex-direction: column;
