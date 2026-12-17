@@ -267,7 +267,7 @@ export default function Reports() {
         {periodMovements.length}.
       </div>
 
-      <section className="section">
+      <section className="section reports-dynamics">
         <div className="section-head">
           <h2>Динамика</h2>
           <span className="muted">
@@ -279,43 +279,45 @@ export default function Reports() {
         </Card>
       </section>
 
-      <section className="section">
-        <div className="section-head">
-          <h2>Остатки по складам</h2>
-          <span className="muted">{warehouseBars.length}</span>
-        </div>
-        <Card>
-          <StockBars rows={warehouseBars} emptyText="Нет остатков" />
-        </Card>
-      </section>
-
-      <section className="section">
-        <div className="section-head">
-          <h2>Остатки по сортиментам и породам</h2>
-        </div>
-        <Card>
-          <div className="segmented no-print" style={{ marginBottom: 12, maxWidth: 260 }}>
-            <button
-              type="button"
-              className={stockView === 'assortment' ? 'active' : ''}
-              onClick={() => setStockView('assortment')}
-            >
-              Сортименты
-            </button>
-            <button
-              type="button"
-              className={stockView === 'species' ? 'active' : ''}
-              onClick={() => setStockView('species')}
-            >
-              Породы
-            </button>
+      <div className="reports-stock-grid">
+        <section className="section">
+          <div className="section-head">
+            <h2>Остатки по складам</h2>
+            <span className="muted">{warehouseBars.length}</span>
           </div>
-          <StockBars
-            rows={stockView === 'assortment' ? assortmentBars : speciesBars}
-            emptyText="Нет остатков"
-          />
-        </Card>
-      </section>
+          <Card>
+            <StockBars rows={warehouseBars} emptyText="Нет остатков" />
+          </Card>
+        </section>
+
+        <section className="section">
+          <div className="section-head">
+            <h2>Остатки по сортиментам и породам</h2>
+          </div>
+          <Card>
+            <div className="segmented no-print" style={{ marginBottom: 12, maxWidth: 260 }}>
+              <button
+                type="button"
+                className={stockView === 'assortment' ? 'active' : ''}
+                onClick={() => setStockView('assortment')}
+              >
+                Сортименты
+              </button>
+              <button
+                type="button"
+                className={stockView === 'species' ? 'active' : ''}
+                onClick={() => setStockView('species')}
+              >
+                Породы
+              </button>
+            </div>
+            <StockBars
+              rows={stockView === 'assortment' ? assortmentBars : speciesBars}
+              emptyText="Нет остатков"
+            />
+          </Card>
+        </section>
+      </div>
 
       <Card className="no-print">
         <div className="form-stack">

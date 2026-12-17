@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { taskBadgeCount } from '../tasks'
@@ -49,8 +49,10 @@ function HeaderButton({
 }
 
 export default function Layout({ hasPin, onLock }: { hasPin: boolean; onLock: () => void }) {
+  const location = useLocation()
   const tasks = useLiveQuery(() => db.tasks.toArray(), []) ?? []
   const badge = taskBadgeCount(tasks, todayISO())
+  const wide = location.pathname === '/reports'
 
   return (
     <div className="app">
@@ -71,7 +73,7 @@ export default function Layout({ hasPin, onLock }: { hasPin: boolean; onLock: ()
         </div>
       </header>
 
-      <main className="app-main">
+      <main className={`app-main${wide ? ' app-main-wide' : ''}`}>
         <Outlet />
       </main>
 

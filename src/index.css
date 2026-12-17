@@ -1817,7 +1817,11 @@ tfoot td {
 
 .chart-axis-text {
   fill: var(--muted);
-  font-size: 9px;
+}
+
+.reports-stock-grid {
+  display: grid;
+  gap: 14px;
 }
 
 .chart-bar-in {
@@ -2548,6 +2552,24 @@ tfoot td {
 
   .stats-grid {
     grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .app-main-wide {
+    max-width: 1120px;
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+
+  .reports-stock-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  .reports-stock-grid > .section {
+    min-width: 0;
   }
 }
 
