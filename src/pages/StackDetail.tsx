@@ -269,6 +269,7 @@ export default function StackDetail() {
               <div key={photo.id} className="photo-thumb">
                 <PhotoImage
                   blob={photo.blob}
+                  cacheKey={`photo:${photo.id}`}
                   alt={photo.caption ?? 'Фото штабеля'}
                   onClick={() => setViewer(photo)}
                 />
@@ -298,7 +299,11 @@ export default function StackDetail() {
                   .slice(0, showAllCounts ? sortedCounts.length : 5)
                   .map((count) => (
                     <Link key={count.id} to={`/counts/${count.id}`} className="count-history-row">
-                      <PhotoImage blob={count.photo} alt="Подсчёт брёвен" />
+                      <PhotoImage
+                        blob={count.photo}
+                        cacheKey={`logCount:${count.id}`}
+                        alt="Подсчёт брёвен"
+                      />
                       <div className="count-history-main">
                         <strong>{count.count} шт.</strong>
                         <span className="muted">{formatDate(count.createdAt.slice(0, 10))}</span>
@@ -410,7 +415,11 @@ export default function StackDetail() {
       {viewer ? (
         <div className="modal-backdrop" onClick={() => setViewer(null)}>
           <div className="photo-viewer" onClick={(e) => e.stopPropagation()}>
-            <PhotoImage blob={viewer.blob} alt={viewer.caption ?? 'Фото штабеля'} />
+            <PhotoImage
+              blob={viewer.blob}
+              cacheKey={`photo:${viewer.id}`}
+              alt={viewer.caption ?? 'Фото штабеля'}
+            />
             <div className="photo-viewer-bar">
               <span>{viewer.caption ?? formatDate(viewer.createdAt.slice(0, 10))}</span>
               <Button variant="secondary" small onClick={() => setViewer(null)}>Закрыть</Button>

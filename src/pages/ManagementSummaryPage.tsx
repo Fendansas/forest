@@ -739,7 +739,11 @@ export default function ManagementSummaryPage() {
                 const stack = stackById.get(photo.stackId)
                 return (
                   <div key={photo.id} className="summary-photo-card">
-                    <PhotoImage blob={photo.blob} alt={photo.caption ?? 'Фото штабеля'} />
+                    <PhotoImage
+                      blob={photo.blob}
+                      cacheKey={`photo:${photo.id}`}
+                      alt={photo.caption ?? 'Фото штабеля'}
+                    />
                     <div className="summary-photo-caption">
                       {stack ? `Штабель № ${stack.number} · ` : ''}
                       {formatDateTime(photo.createdAt)}

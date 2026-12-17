@@ -62,7 +62,11 @@ export function ShipmentPhotos({ movementId }: { movementId: number }) {
                   onClick={() => setViewer(photo)}
                   aria-label={`Открыть фото: ${LABELS[kind]}`}
                 >
-                  <PhotoImage blob={photo.blob} alt={LABELS[kind]} />
+                  <PhotoImage
+                    blob={photo.blob}
+                    cacheKey={`shipmentPhoto:${photo.id}`}
+                    alt={LABELS[kind]}
+                  />
                   <span>{LABELS[kind]}</span>
                 </button>
               ) : (
@@ -96,7 +100,11 @@ export function ShipmentPhotos({ movementId }: { movementId: number }) {
       {viewer ? (
         <div className="modal-backdrop" onClick={() => setViewer(null)}>
           <div className="photo-viewer" onClick={(e) => e.stopPropagation()}>
-            <PhotoImage blob={viewer.blob} alt={LABELS[viewer.kind]} />
+            <PhotoImage
+              blob={viewer.blob}
+              cacheKey={`shipmentPhoto:${viewer.id}`}
+              alt={LABELS[viewer.kind]}
+            />
             <div className="photo-viewer-bar">
               <span>{LABELS[viewer.kind]}</span>
               <Button variant="secondary" small onClick={() => setViewer(null)}>

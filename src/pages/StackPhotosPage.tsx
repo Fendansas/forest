@@ -141,12 +141,20 @@ export default function StackPhotosPage() {
               <div className="compare-grid">
                 <div className="compare-photo">
                   <div className="compare-label">Было</div>
-                  <PhotoImage blob={beforePhoto.blob} alt={beforePhoto.caption ?? 'Фото до'} />
+                  <PhotoImage
+                    blob={beforePhoto.blob}
+                    cacheKey={`photo:${beforePhoto.id}`}
+                    alt={beforePhoto.caption ?? 'Фото до'}
+                  />
                   <div className="compare-date">{formatDateTime(beforePhoto.createdAt)}</div>
                 </div>
                 <div className="compare-photo">
                   <div className="compare-label">Стало</div>
-                  <PhotoImage blob={afterPhoto.blob} alt={afterPhoto.caption ?? 'Фото после'} />
+                  <PhotoImage
+                    blob={afterPhoto.blob}
+                    cacheKey={`photo:${afterPhoto.id}`}
+                    alt={afterPhoto.caption ?? 'Фото после'}
+                  />
                   <div className="compare-date">{formatDateTime(afterPhoto.createdAt)}</div>
                 </div>
               </div>
@@ -170,7 +178,11 @@ export default function StackPhotosPage() {
                         onClick={() => setViewer(photo)}
                         aria-label="Открыть фото"
                       >
-                        <PhotoImage blob={photo.blob} alt={photo.caption ?? 'Фото штабеля'} />
+                        <PhotoImage
+                          blob={photo.blob}
+                          cacheKey={`photo:${photo.id}`}
+                          alt={photo.caption ?? 'Фото штабеля'}
+                        />
                       </button>
                       <div className="timeline-meta">
                         <span className="timeline-time">
@@ -195,7 +207,11 @@ export default function StackPhotosPage() {
       {viewer ? (
         <div className="modal-backdrop" onClick={() => setViewer(null)}>
           <div className="photo-viewer" onClick={(e) => e.stopPropagation()}>
-            <PhotoImage blob={viewer.blob} alt={viewer.caption ?? 'Фото штабеля'} />
+            <PhotoImage
+              blob={viewer.blob}
+              cacheKey={`photo:${viewer.id}`}
+              alt={viewer.caption ?? 'Фото штабеля'}
+            />
             <div className="photo-viewer-bar">
               <span>
                 {formatDateTime(viewer.createdAt)}
